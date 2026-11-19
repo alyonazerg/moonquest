@@ -426,9 +426,9 @@
       (u.verbs || []).length ? h('details', { class: 'panel' },
         h('summary', {}, '📋 Verb table'),
         h('table', { class: 'table' },
-          h('tr', {}, h('th', {}, 'V1'), h('th', {}, 'V2'), h('th', {}, 'V3'), h('th', {})),
+          h('tr', {}, h('th', {}, 'V1'), h('th', {}, 'V2'), h('th', {}, 'V3'), h('th', {}, 'Перевод'), h('th', {})),
           u.verbs.map(v => h('tr', {},
-            h('td', {}, v.base), h('td', {}, v.v2), h('td', {}, v.v3),
+            h('td', {}, v.base), h('td', {}, v.v2), h('td', {}, v.v3), h('td', { lang: 'ru' }, v.ru || '—'),
             h('td', {}, h('button', { class: 'chip', onclick: () => MQ.speak(`${v.base}, ${v.v2}, ${v.v3}`) }, '🔊')))))) : null,
       unitPlayed(c, u).length ? h('div', { class: 'row', style: 'margin:4px 0 12px' }, h('button', { class: 'chip', onclick: () => resetUnit(c, u) }, '↺ Start the unit again')) : null,
     );
