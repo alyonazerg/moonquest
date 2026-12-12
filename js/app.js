@@ -282,8 +282,8 @@
           h('a', { class: 'tile', href: 'new-year-food.html' },
             h('div', { class: 'big' }, '🎄'),
             h('div', { class: 'title' }, 'New Year Food Around the World'),
-            h('div', { class: 'muted' }, 'A1 · Winter reading mission'),
-            h('div', { class: 'stars' }, 'Read · True or false · Speak')))),
+            h('div', { class: 'muted' }, 'A1 · Christmas at the Magic School'),
+            h('div', { class: 'stars' }, 'Read · Grammar · Speak')))),
       h('div', { class: 'home-more' }, h('h2', {}, MQ.themed('planets')),
         h('div', { class: 'grid' }, myCourses.flatMap(c => c.units.map(u =>
           h('a', { class: 'tile', href: `${c.href}/${u.id}` },
