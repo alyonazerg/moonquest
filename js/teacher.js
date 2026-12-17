@@ -216,6 +216,63 @@
     );
   }
 
+  // Winter quests have their own activity history, independent of the regular unit scores.
+  const WINTER_PREFIX = 'winter-2026/';
+  function winterPanel(progress) {
+    const defs = [
+      { id: 'q1', title: 'New Year Food Around the World', total: 60, rooms: 6 },
+      { id: 'q2', title: 'The Missing Christmas Star', total: 58, rooms: 5 }
+    ];
+    const n = v => Math.max(0, Math.floor(Number(v) || 0));
+    const duration = v => v < 60 ? v + ' сек.' : v < 3600 ? Math.floor(v / 60) + ' мин. ' + v % 60 + ' сек.' : Math.floor(v / 3600) + ' ч. ' + Math.floor(v % 3600 / 60) + ' мин.';
+    const rowStyle = 'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+    const rows = progress.filter(p => p.key.startsWith(WINTER_PREFIX) && p.data?.version === 1);
+    const sum = (rs, field) => rs.reduce((acc, p) => acc + n(p.data[field]), 0);
+    const link = new URL('christmas-quest.html?quest=1', location.href.split('#')[0]).href;
+    const copy = h('button', { class: 'chip', onclick: async () => {
+      try { await navigator.clipboard.writeText(link); toast('Ссылка на квест скопирована'); }
+      catch { window.prompt('Скопируйте ссылку на квест:', link); }
+    } }, '🔗 Ссылка на квест');
+    return h('div', { class: 'panel left' },
+      h('div', { class: 'row', style: rowStyle }, h('h2', { style: 'margin:0' }, '❄️ Новогодние миссии'),
+        h('div', { class: 'row' }, copy, h('button', { class: 'chip', onclick: () => MQ.route() }, '↻ Обновить'))),
+      h('p', { class: 'hint' }, 'Данные сохраняются при входе по личному коду. Активное время приблизительное: скрытая вкладка и длительное бездействие не учитываются.'),
+      defs.map(q => {
+        const visits = rows.filter(p => p.data.questId === q.id).sort((a,b) => String(b.updated_at).localeCompare(String(a.updated_at)));
+        const latest = [...visits].sort((a,b) => n(b.data.snapshot?.updatedAt) - n(a.data.snapshot?.updatedAt) || String(b.updated_at).localeCompare(String(a.updated_at)))[0];
+        const rooms = Array.isArray(latest?.data?.snapshot?.rooms) ? latest.data.snapshot.rooms : [];
+        const completed = Math.min(q.total, rooms.reduce((acc,r) => acc + n(r.completed), 0));
+        const count = rooms.filter(r => n(r.total) > 0 && n(r.completed) >= n(r.total)).length;
+        const attempts = sum(visits, 'attempts'), errors = sum(visits, 'errors');
+        const status = !visits.length ? '⚪ Не заходила' : completed >= q.total ? '🟢 Пройдено' : attempts || completed ? '🟡 В процессе' : '🔵 Открывала, но ещё не отвечала';
+        return h('div', { style: 'border:1px solid var(--line,#655d89);border-radius:16px;padding:14px;margin-top:12px' },
+          h('div', { class: 'row', style: rowStyle }, h('h3', { style:'margin:0' }, q.title), h('span', { class: 'chip' }, status)),
+          h('p', { class: 'muted', style: 'margin:8px 0' }, visits.length ? 'Последняя активность: ' + fmtDate(visits[0].updated_at) + ' · Посещений: ' + visits.length : 'Пока нет записей о прохождении.'),
+          h('div', { style: 'height:8px;background:rgba(127,127,127,.23);border-radius:8px;overflow:hidden' },
+            h('div', { style: 'height:100%;border-radius:8px;background:linear-gradient(90deg,#9a8cff,#65dbe4);width:' + Math.round(100*completed/q.total) + '%' })),
+          h('div', { class: 'row', style: 'justify-content:flex-start;gap:16px;margin:10px 0;flex-wrap:wrap' },
+            h('span', {}, '✅ ' + completed + '/' + q.total + ' заданий'),
+            h('span', {}, '⭐ ' + count + '/' + q.rooms + ' комнат'),
+            h('span', {}, '⏱ ' + duration(sum(visits,'activeSeconds'))),
+            h('span', {}, '🎯 ' + attempts + ' попыток · ' + errors + ' ошибок')),
+          rooms.length ? h('details', { open: true },
+            h('summary', {}, 'По комнатам'),
+            h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
+              h('tr', {}, h('th', {}, 'Комната'), h('th', {}, 'Задания'), h('th', {}, 'Ошибки')),
+              rooms.map(r => {
+                const err = visits.reduce((a,p)=>a+n(p.data.roomStats?.[r.id]?.errors),0);
+                return h('tr', {}, h('td', {}, r.title || r.id),
+                  h('td', {}, n(r.completed) + '/' + n(r.total) + (n(r.matchTotal) ? ' · пары: ' + Math.min(n(r.matched),n(r.matchTotal)) + '/' + n(r.matchTotal) : '')),
+                  h('td', {}, err + ''));
+              })))) : null,
+          visits.length ? h('details', {}, h('summary', {}, 'История посещений'),
+            h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
+              h('tr', {}, h('th', {}, 'Начало'), h('th', {}, 'Активное время'), h('th', {}, 'Ответы'), h('th', {}, 'Ошибки')),
+              visits.slice(0,30).map(p=>h('tr', {}, h('td', {}, fmtDate(p.data.startedAt || p.updated_at)), h('td', {}, duration(n(p.data.activeSeconds))), h('td', {}, ''+n(p.data.attempts)), h('td', {}, ''+n(p.data.errors))))),
+              visits.length>30?h('p',{class:'hint'},'Показаны 30 последних посещений.'):null)) : null);
+      }));
+  }
+
   async function studentScreen(app, id) {
     header(app, 'students');
     const [students, sets, assigns, progress] = await Promise.all([store.students(), store.sets(), store.assignments(), store.progress(id)]);
@@ -235,7 +292,7 @@
     const nowUnit = unitChecklist(s.current_unit || '');
     const deckRow = progress.find(p => p.key === 'mistakes:items');
     const deckSize = deckRow && deckRow.data ? Object.keys(deckRow.data).length : 0;
-    const rows = progress.filter(p => !p.key.startsWith('mistakes:')).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
+    const rows = progress.filter(p => !p.key.startsWith('mistakes:') && !p.key.startsWith(WINTER_PREFIX)).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
     app.append(
       h('a', { href: '#/teacher', class: 'muted' }, '← Все ученицы'),
       h('div', { class: 'panel' },
@@ -251,6 +308,7 @@
         h('label', { class: 'lbl' }, '📍 Сейчас проходим — можно отметить несколько (сюда прикрепляются новые карточки ученицы)'), nowUnit,
         h('p', { class: 'hint' }, `Чтобы войти, ${s.name} вводит только свой код ${s.pin || ''} — имён на сайте не видно. Или отправьте ей личную ссылку — она откроет сайт сразу под её именем.`),
         h('div', { class: 'row' }, linkBtn)),
+      winterPanel(progress),
       emergentPanel(s, sets),
       h('div', { class: 'panel' },
         h('h2', {}, '🗂 Назначенные наборы'),
@@ -281,9 +339,9 @@
               try { await store.deleteProgress(id, [p.key]); toast('↺ Сброшено'); MQ.route(); } catch (e) { toast('⚠️ ' + e.message); }
             } }, '↺')))))) : h('p', { class: 'muted' }, 'Ещё не играла.'),
         rows.length ? h('div', { class: 'row', style: 'justify-content:flex-start;margin-top:10px' }, h('button', { class: 'chip', onclick: async () => {
-          if (!confirm(`Сбросить ВСЁ прохождение у ${s.name}? Звёзды, результаты и уроки удалятся (колода ошибок останется).`)) return;
+          if (!confirm(`Сбросить обычные игры и уроки у ${s.name}? Колода ошибок и история новогодних миссий останутся.`)) return;
           try { await store.deleteProgress(id, rows.map(p => p.key)); toast('↺ Сброшено'); MQ.route(); } catch (e) { toast('⚠️ ' + e.message); }
-        } }, '↺ Сбросить всё прохождение')) : null),
+        } }, '↺ Сбросить обычные игры')) : null),
       rows.some(p => p.key.endsWith('/lesson')) ? h('div', { class: 'panel left' },
         h('h2', {}, '📚 Уроки: ответы, записи голоса и письменные работы'),
         rows.filter(p => p.key.endsWith('/lesson')).map(p => {

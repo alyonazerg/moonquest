@@ -39,11 +39,11 @@
         h('div', { class: 'row' },
           ...MQ.nowUnits(store.me).filter(o => unitPlayed(o.c, o.u).length).map(o => h('button', { class: 'chip', onclick: () => resetUnit(o.c, o.u) }, `↺ ${o.u.title.split('·')[0].trim()} again`)),
           h('button', { class: 'chip', onclick: async () => {
-            const keys = store.rows().map(r => r.key).filter(k => !k.startsWith('mistakes:'));
+            const keys = store.rows().map(r => r.key).filter(k => !k.startsWith('mistakes:') && !k.startsWith('winter-2026/'));
             if (!keys.length) { MQ.toast('Nothing to reset yet'); return; }
-            if (!confirm('Reset ALL your stars and results? (Your “My mistakes” cards stay.)')) return;
+            if (!confirm('Reset your regular games and lessons? (Your winter quests and “My mistakes” cards stay.)')) return;
             try { await store.resetProgress(keys); MQ.toast('↺ Done'); route(); } catch (e) { MQ.toast('⚠️ ' + e.message); }
-          } }, '↺ Reset all my progress'))));
+          } }, '↺ Reset regular games'))));
   }
 
   // ---------- star map: the games of a unit are stars; played ones light up and make a constellation ----------
